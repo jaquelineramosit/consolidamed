@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConsolidaMed · by Kortex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0D1117; --surface:#161B22; --surface2:#1C2330; --border:#262D37;
+    --text:#E6EDF3; --muted:#8B949E;
+    --blue1:#155EEF; --blue2:#4F8CFF; --green:#34E39B;
+    --amber:#F2B94B; --red:#F2665E;
+    --grad:linear-gradient(90deg,#155EEF,#4F8CFF);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;font-size:15px;line-height:1.55;padding-bottom:80px}
+  h1,h2,h3,.display{font-family:'Sora',sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+  /* Header */
+  header{border-bottom:1px solid var(--border);padding:16px 0;position:sticky;top:0;background:rgba(13,17,23,.92);backdrop-filter:blur(8px);z-index:20}
+  .brand{display:flex;align-items:center;gap:12px}
+  .hex{width:38px;height:38px;background:var(--grad);clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);display:flex;align-items:center;justify-content:center;font-family:'Sora';font-weight:700;font-size:18px;color:#fff}
+  .brand-name{font-family:'Sora';font-weight:700;font-size:18px}
+  .brand-sub{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  .header-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;margin-right:6px}
+  .btn-ghost{background:none;border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer;font-family:'Inter'}
+  .btn-ghost:hover{color:var(--text);border-color:var(--muted)}
+
+  /* Hero / dropzone */
+  .hero{padding:36px 0 8px}
+  .hero h1{font-size:clamp(22px,4vw,30px);font-weight:700}
+  .hero h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--muted);margin-top:6px;max-width:640px}
+  .drop{margin:22px 0;border:1.5px dashed #33507e;border-radius:14px;background:linear-gradient(180deg,rgba(21,94,239,.07),rgba(21,94,239,.02));padding:34px 20px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+  .drop.over{border-color:var(--blue2);background:rgba(21,94,239,.12)}
+  .drop strong{font-family:'Sora';font-size:16px}
+  .drop span{display:block;color:var(--muted);font-size:13px;margin-top:6px}
+  .formats{display:inline-flex;gap:8px;margin-top:14px}
+  .fmt{border:1px solid var(--border);border-radius:6px;padding:3px 10px;font-size:12px;color:var(--muted);background:var(--surface)}
+
+  section{margin-top:34px}
+  .sec-title{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
+  .sec-title h2{font-size:17px;font-weight:600}
+  .sec-title .hint{font-size:12.5px;color:var(--muted)}
+
+  /* File pipeline cards — assinatura visual: a cascata de resiliência visível */
+  .file-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+  .file-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .file-name{font-weight:600;font-size:14px}
+  .file-meta{color:var(--muted);font-size:12.5px}
+  .pipeline{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+  .step{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:12.5px;color:var(--muted);background:var(--bg)}
+  .step .ico{width:14px;height:14px;border-radius:50%;border:2px solid var(--border);flex:none}
+  .step.ok{color:var(--text);border-color:rgba(52,227,155,.35)} .step.ok .ico{border:none;background:var(--green)}
+  .step.run .ico{border-color:var(--blue2);border-top-color:transparent;animation:spin .8s linear infinite}
+  .step.warn{color:var(--amber);border-color:rgba(242,185,75,.4)} .step.warn .ico{border:none;background:var(--amber)}
+  .step.fail{color:var(--red);border-color:rgba(242,102,94,.4)} .step.fail .ico{border:none;background:var(--red)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .file-msg{margin-top:10px;font-size:13px;border-radius:8px;padding:9px 12px}
+  .file-msg.err{background:rgba(242,102,94,.1);color:#ffb3ae;border:1px solid rgba(242,102,94,.3)}
+  .file-msg.warn{background:rgba(242,185,75,.08);color:#f5d08a;border:1px solid rgba(242,185,75,.25)}
+  .file-msg.ok{background:rgba(52,227,155,.08);color:#9defc9;border:1px solid rgba(52,227,155,.2)}
+
+  /* Dashboard */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+  .card .label{font-size:12px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+  .card .value{font-family:'Sora';font-weight:700;font-size:24px;margin-top:6px}
+  .card .sub{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .value.in{color:var(--green)} .value.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+  .chart-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin-top:14px}
+  .chart-box h3{font-size:14px;font-weight:600;margin-bottom:12px}
+
+  /* A confirmar */
+  .confirm-box{border:1px solid rgba(242,185,75,.35);background:rgba(242,185,75,.05);border-radius:12px;padding:16px;margin-top:14px}
+  .confirm-box h3{font-size:14px;color:var(--amber);display:flex;align-items:center;gap:8px}
+  .confirm-box p{font-size:13px;color:var(--muted);margin:6px 0 10px}
+  .confirm-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(242,185,75,.15);flex-wrap:wrap}
+  .confirm-row .d{flex:1;min-width:160px;font-size:13.5px}
+  .confirm-row .v{font-family:'Sora';font-size:13.5px}
+
+  /* Tabela */
+  .tbl-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-top:14px;overflow:hidden}
+  .tbl-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+  .tbl-head h3{font-size:14px;font-weight:600;margin-right:auto}
+  select,input[type=text],input[type=password]{background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 10px;font-size:13px;font-family:'Inter'}
+  select:focus,input:focus{outline:2px solid var(--blue1);outline-offset:1px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:10px 16px;border-bottom:1px solid var(--border)}
+  td{padding:9px 16px;border-bottom:1px solid #1b2129;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .amt{font-family:'Sora';white-space:nowrap;text-align:right}
+  .amt.in{color:var(--green)}
+  .parc{font-size:11px;color:var(--blue2);border:1px solid rgba(79,140,255,.35);border-radius:5px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+  td select{padding:4px 8px;font-size:12.5px;max-width:170px}
+  .learned{color:var(--green);font-size:11px;margin-left:6px}
+
+  .empty{color:var(--muted);text-align:center;padding:34px 16px;font-size:14px}
+
+  /* Modal senha */
+  .overlay{position:fixed;inset:0;background:rgba(6,9,14,.75);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .overlay.show{display:flex}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;max-width:400px;width:100%}
+  .modal h3{font-size:16px;margin-bottom:8px}
+  .modal p{font-size:13.5px;color:var(--muted);margin-bottom:14px}
+  .modal .err-line{color:var(--red);font-size:12.5px;margin-top:8px;display:none}
+  .modal input{width:100%;padding:10px 12px;font-size:14px}
+  .modal-actions{display:flex;gap:10px;margin-top:16px;justify-content:flex-end}
+  .btn{background:var(--grad);border:none;color:#fff;font-weight:600;border-radius:8px;padding:9px 16px;font-size:13.5px;cursor:pointer;font-family:'Inter'}
+  .btn:hover{filter:brightness(1.1)}
+
+  footer{margin-top:40px;text-align:center;color:var(--muted);font-size:12px}
+  @media (max-width:640px){ td,th{padding:8px 10px} .card .value{font-size:20px} }
+</style>
+</head>
+<body>
+
+<header><div class="wrap brand">
+  <div class="hex">K</div>
+  <div><div class="brand-name">ConsolidaMed</div><div class="brand-sub">by Kortex · Protótipo</div></div>
+  <div class="header-right">
+    <span style="font-size:12.5px;color:var(--muted)"><span class="status-dot"></span>Categorização IA</span>
+    <button class="btn-ghost" id="btnReset">Limpar dados</button>
+  </div>
+</div></header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>Importe suas faturas e extratos. <em>O resto é com a gente.</em></h1>
+    <p>Arraste os arquivos do seu banco e veja tudo consolidado: entradas, saídas por categoria, assinaturas e parcelas futuras. Sem digitar nada.</p>
+  </div>
+
+  <div class="drop" id="drop" role="button" tabindex="0" aria-label="Importar arquivos">
+    <strong>Arraste os arquivos aqui ou toque para escolher</strong>
+    <span>Pode enviar vários de uma vez — de qualquer banco</span>
+    <div class="formats"><span class="fmt">OFX</span><span class="fmt">CSV</span><span class="fmt">PDF de fatura</span><span class="fmt">PDF com senha</span></div>
+    <input type="file" id="fileInput" multiple accept=".ofx,.csv,.pdf,.txt" style="display:none">
+  </div>
+
+  <section id="filesSec" style="display:none">
+    <div class="sec-title"><h2>Arquivos importados</h2><span class="hint">cada arquivo passa pela cascata: leitura → extração → categorização</span></div>
+    <div id="fileList"></div>
+  </section>
+
+  <section id="dashSec" style="display:none">
+    <div class="sec-title"><h2>Consolidação</h2><span class="hint" id="periodHint"></span></div>
+    <div class="cards" id="cards"></div>
+    <div id="confirmWrap"></div>
+    <div class="chart-box"><h3>Saídas por categoria</h3><canvas id="catChart" height="240"></canvas></div>
+    <div class="tbl-box">
+      <div class="tbl-head">
+        <h3 id="txCount">Transações</h3>
+        <input type="text" id="txSearch" placeholder="Buscar transação…">
+        <select id="txFilter"><option value="">Todas as categorias</option></select>
+      </div>
+      <div style="overflow-x:auto"><table id="txTable">
+        <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th style="text-align:right">Valor</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <div class="empty" id="emptyState">Nenhum arquivo importado ainda. Comece enviando uma fatura ou extrato acima — a fatura do Nubank em PDF é um ótimo primeiro teste.</div>
+
+  <footer>ConsolidaMed · protótipo interno Kortex · seus dados ficam apenas no seu espaço e podem ser apagados em “Limpar dados”.</footer>
+</div>
+
+<!-- Modal de senha -->
+<div class="overlay" id="pwOverlay">
+  <div class="modal">
+    <h3>Este PDF está protegido</h3>
+    <p id="pwText">Bancos como Itaú e Bradesco protegem a fatura com senha — normalmente os primeiros dígitos do seu CPF. Digite a senha para desbloquear. Ela é usada só agora e não fica salva.</p>
+    <input type="password" id="pwInput" placeholder="Senha do PDF" autocomplete="off">
+    <div class="err-line" id="pwErr">Senha incorreta — tente de novo.</div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="pwCancel">Pular arquivo</button>
+      <button class="btn" id="pwOk">Desbloquear</button>
+    </div>
+  </div>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+/* ============ Estado ============ */
+const CATS = ['Alimentação','Mercado','Assinaturas','Transporte','Saúde','Educação','Vestuário','Compras online','Casa','Lazer & Hobby','Trabalho / PJ','Financeiro & Taxas','Transferências','Entradas','Outros','A confirmar'];
+let state = { txs: [], rules: {} };   // rules: {substringNormalizada: categoria}
+let chart = null;
+
+/* ============ Camada 1: base de padrões BR ============ */
+const RULEBASE = [
+  [/spotify|netflix|hbo\s?max|globoplay|disney|deezer|paramount|youtube|google one|dl\*google|microsoft\*sub|scribd|kindle|amazonprime|amazon prime|prime video|amazon servicos|melimais|meli\+|ifood club|ifd\*ifood club|apple\.com|vivoeasy|claro flex|tim black/i,'Assinaturas'],
+  [/ifd\*|ifood|rappi|ze delivery|zedelivery|mcdonald|burger|esfiharia|pizzar|restaurante|padaria|lanchonete|keetabr|churrascar|sushi|hamburg/i,'Alimentação'],
+  [/sendas|assai|atacadao|carrefour|pao de acucar|paodeacucar|extra hiper|supermerc|mercadinho|hortifruti|sacolao|oxxo|dia\b/i,'Mercado'],
+  [/\buber\b|99app|99\*|auto posto|posto\b|ipiranga|shell box|estaciona|parking|\bpark\b|fccpark|sem parar|veloe|conectcar|metro\b|cabify/i,'Transporte'],
+  [/drogaria|drogasil|farmac|raia|pacheco|panvel|pague menos|hospital|\bhosp\b|clinica|laborat|unimed|hapvida|odonto|crossfit|smart\s?fit|smartfit|academia|bluefit/i,'Saúde'],
+  [/faculdade|universidade|\bfiap\b|udemy|alura|coursera|hotmart|kiwify|eduzz|escola|colegio|curso\b|livraria|estante virtual/i,'Educação'],
+  [/\bnike\b|fisia|adidas|payu \*adidas|renner|riachuelo|\bzara\b|c&a|\bcea\b|vivara|hering|centauro|netshoes|dafiti|shein|marisa/i,'Vestuário'],
+  [/mercadolivre|mercadoli|\bml[- ]|shopee|aliexpress|magalu|magazine|americanas|casas bahia|casasbahia|paypal|alipay|ebay|amzn|amazon\b|amazon box/i,'Compras online'],
+  [/leroy|tok\s?stok|tokstok|madeiramadeira|camicado|zelo\b|etna|mobly|material (de )?constru|material pintura|antena/i,'Casa'],
+  [/cinema|ingresso|steam|playstation|xbox|nintendo|pokemon|boosternox|festa|show\b|evento|hobby/i,'Lazer & Hobby'],
+  [/kinghost|vindi \*kinghost|hostgator|godaddy|locaweb|registro\.br|aws\b|google cloud|meta ads|facebook ads|facebk|canva|notion|figma|openai|anthropic/i,'Trabalho / PJ'],
+  [/\biof\b|juros|multa|anuidade|tarifa|seguro|itau unibanco clube|encargo|mora\b/i,'Financeiro & Taxas'],
+  [/pix (enviado|transf)|ted\b|doc\b|transferencia|transf\b/i,'Transferências'],
+  [/salario|provento|plantao|rendimento|dividendo|resgate|remunera|pix recebido|ted recebida|deposito/i,'Entradas'],
+];
+
+/* ============ Persistência ============ */
+async function saveState(){ try{ await window.storage.set('cm-state', JSON.stringify(state)); }catch(e){ console.warn('storage save', e); } }
+async function loadState(){ try{ const r = await window.storage.get('cm-state'); if(r&&r.value){ state = JSON.parse(r.value); } }catch(e){ /* primeira visita */ } }
+
+/* ============ Utilidades ============ */
+const fmtBRL = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+const MESES = {JAN:0,FEV:1,MAR:2,ABR:3,MAI:4,JUN:5,JUL:6,AGO:7,SET:8,OUT:9,NOV:10,DEZ:11};
+function parseBRAmount(s){ return parseFloat(s.replace(/[R$\s.]/g,'').replace(',','.').replace('−','-')); }
+function txKey(t){ return t.date+'|'+t.amount.toFixed(2)+'|'+norm(t.desc).slice(0,24); }
+function detectInstallment(desc){ const m = desc.match(/parcela\s*(\d+)\s*\/\s*(\d+)/i); return m?{cur:+m[1],total:+m[2]}:null; }
+
+/* ============ Cascata de categorização ============ */
+function categorizeLocal(desc){
+  const n = norm(desc);
+  for(const key in state.rules){ if(n.includes(key)) return {cat:state.rules[key],conf:1,learned:true}; }   // camada 3
+  for(const [re,cat] of RULEBASE){ if(re.test(desc)) return {cat,conf:.95}; }                                // camada 1
+  return null;
+}
+async function categorizeAI(pendings){                                                                       // camada 2
+  const out = {};
+  for(let i=0;i<pendings.length;i+=20){
+    const batch = pendings.slice(i,i+20);
+    try{
+      const resp = await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,messages:[{role:'user',content:
+`Classifique cada descrição de transação de cartão/extrato brasileiro em UMA categoria desta lista exata: ${CATS.filter(c=>c!=='A confirmar').join(', ')}.
+Responda APENAS um JSON válido, sem markdown: {"resultados":[{"i":indice,"cat":"categoria","conf":0.0-1.0}]}
+Use conf baixa (<0.7) quando não tiver certeza. Descrições:
+${batch.map((d,ix)=>ix+': '+d).join('\n')}`}]})});
+      const data = await resp.json();
+      const text = (data.content||[]).map(b=>b.text||'').join('').replace(/```json|```/g,'').trim();
+      const parsed = JSON.parse(text);
+      for(const r of parsed.resultados||[]){ const d = batch[r.i]; if(d && CATS.includes(r.cat)) out[d]={cat:r.cat,conf:r.conf??.8}; }
+    }catch(e){ console.warn('IA categorização falhou no lote', e); }
+  }
+  return out;
+}
+async function categorizeAll(newTxs){
+  const pendings = [];
+  for(const t of newTxs){
+    if(t.kind==='entrada' && !t.cat){ t.cat='Entradas'; t.conf=.9; continue; }
+    const local = categorizeLocal(t.desc);
+    if(local){ t.cat=local.cat; t.conf=local.conf; t.learned=local.learned; }
+    else pendings.push(t);
+  }
+  if(pendings.length){
+    const map = await categorizeAI([...new Set(pendings.map(t=>t.desc))]);
+    for(const t of pendings){
+      const r = map[t.desc];
+      if(r && r.conf>=0.7){ t.cat=r.cat; t.conf=r.conf; }
+      else { t.cat='A confirmar'; t.conf=r?r.conf:0; }
+    }
+  }
+}
+
+/* ============ Parsers (camadas de leitura) ============ */
+function parseOFX(text){
+  const txs=[]; const blocks = text.split(/<STMTTRN>/i).slice(1);
+  for(const b of blocks){
+    const amt = (b.match(/<TRNAMT>\s*(-?[\d.,]+)/i)||[])[1];
+    const dt  = (b.match(/<DTPOSTED>\s*(\d{8})/i)||[])[1];
+    const memo= (b.match(/<MEMO>([^<\r\n]+)/i)||b.match(/<NAME>([^<\r\n]+)/i)||[])[1];
+    if(!amt||!dt) continue;
+    const v = parseFloat(amt.replace(',','.'));
+    txs.push({date:`${dt.slice(0,4)}-${dt.slice(4,6)}-${dt.slice(6,8)}`, desc:(memo||'Transação').trim(),
+      amount:Math.abs(v), kind: v<0?'saida':'entrada'});
+  }
+  return txs;
+}
+function parseCSV(text){
+  const res = Papa.parse(text.trim(),{header:true,skipEmptyLines:true});
+  if(!res.data.length) return [];
+  const heads = res.meta.fields.map(f=>norm(f));
+  const find = (...cands)=>{ const i = heads.findIndex(h=>cands.some(c=>h.includes(c))); return i>=0?res.meta.fields[i]:null; };
+  const cDate = find('data','date'), cDesc = find('descricao','descri','historico','lancamento','memo','estabelecimento','title'),
+        cVal = find('valor','amount','value');
+  if(!cDate||!cVal) return [];
+  const txs=[];
+  for(const row of res.data){
+    let v = row[cVal]; if(typeof v==='string') v = parseBRAmount(v);
+    if(isNaN(v)) continue;
+    let d = String(row[cDate]).trim(), iso = d;
+    const m1 = d.match(/^(\d{2})\/(\d{2})\/(\d{4})/); if(m1) iso = `${m1[3]}-${m1[2]}-${m1[1]}`;
+    txs.push({date:iso, desc:String(row[cDesc]||'Transação').trim(), amount:Math.abs(v), kind:v<0?'saida':'entrada'});
+  }
+  return txs;
+}
+async function extractPDFLines(file, setStep){
+  let data = await file.arrayBuffer();
+  let password;
+  while(true){
+    try{
+      const doc = await pdfjsLib.getDocument({data:data.slice(0), password}).promise;
+      const lines=[];
+      for(let p=1;p<=doc.numPages;p++){
+        const page = await doc.getPage(p);
+        const tc = await page.getTextContent();
+        const rows={};
+        for(const it of tc.items){ const y = Math.round(it.transform[5]); (rows[y] ||= []).push({x:it.transform[4],s:it.str}); }
+        Object.keys(rows).sort((a,b)=>b-a).forEach(y=>{
+          const line = rows[y].sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ').replace(/\s+/g,' ').trim();
+          if(line) lines.push(line);
+        });
+      }
+      return lines;
+    }catch(e){
+      if(e && e.name==='PasswordException'){
+        setStep('leitura','warn','PDF protegido — pedindo senha');
+        password = await askPassword(file.name, password!==undefined);
+        if(password===null) throw new Error('__SKIP__');
+      } else if(e.message==='__SKIP__'){ throw e; }
+      else { throw new Error('Não consegui abrir este PDF ('+(e.message||'formato inesperado')+').'); }
+    }
+  }
+}
+function parseFaturaLines(lines, year){
+  const txs=[]; const dateRe = /^(\d{2}) (JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)\b/;
+  for(const line of lines){
+    const dm = line.match(dateRe); if(!dm) continue;
+    const vm = line.match(/(−|-)?\s?R\$\s?([\d.]+,\d{2})\s*$/); if(!vm) continue;
+    let desc = line.replace(dateRe,'').replace(/(−|-)?\s?R\$\s?[\d.]+,\d{2}\s*$/,'')
+                   .replace(/••••\s*\d{4}/g,'').replace(/\s+/g,' ').trim();
+    if(!desc || /^pagamento em/i.test(desc)===false && desc.length<2) continue;
+    const neg = !!vm[1];
+    const amount = parseBRAmount(vm[2]);
+    const isPayment = /pagamento em|pagamento recebido/i.test(desc);
+    const isIOFback = /iof de volta/i.test(desc);
+    if(isPayment) continue;                                   // pagamento de fatura não é gasto
+    const d = new Date(year, MESES[dm[2]], +dm[1]);
+    txs.push({date:d.toISOString().slice(0,10), desc, amount,
+      kind:(neg||isIOFback)?'entrada':'saida'});
+  }
+  return txs;
+}
+async function aiExtract(lines){                                /* fallback IA de extração */
+  const text = lines.join('\n').slice(0,6000);
+  const resp = await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,messages:[{role:'user',content:
+`Extraia as transações financeiras deste texto de fatura/extrato bancário brasileiro.
+Responda APENAS JSON válido, sem markdown: {"txs":[{"date":"YYYY-MM-DD","desc":"...","amount":123.45,"kind":"saida|entrada"}]}
+Ignore pagamentos de fatura, totais e textos legais. Texto:
+${text}`}]})});
+  const data = await resp.json();
+  const t = (data.content||[]).map(b=>b.text||'').join('').replace(/```json|```/g,'').trim();
+  const parsed = JSON.parse(t);
+  return (parsed.txs||[]).filter(x=>x.date&&x.desc&&x.amount>0);
+}
+
+/* ============ Modal senha ============ */
+let pwResolve=null;
+function askPassword(name, wrong){
+  return new Promise(res=>{
+    pwResolve=res;
+    document.getElementById('pwErr').style.display = wrong?'block':'none';
+    document.getElementById('pwText').innerHTML = `<b>${name}</b> está protegido. Bancos como Itaú usam os primeiros dígitos do CPF. A senha é usada só agora e não fica salva.`;
+    const inp = document.getElementById('pwInput'); inp.value='';
+    document.getElementById('pwOverlay').classList.add('show'); inp.focus();
+  });
+}
+document.getElementById('pwOk').onclick = ()=>{ document.getElementById('pwOverlay').classList.remove('show'); pwResolve(document.getElementById('pwInput').value); };
+document.getElementById('pwCancel').onclick = ()=>{ document.getElementById('pwOverlay').classList.remove('show'); pwResolve(null); };
+document.getElementById('pwInput').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('pwOk').click(); });
+
+/* ============ Pipeline por arquivo ============ */
+function fileCard(name,size){
+  const el = document.createElement('div'); el.className='file-card';
+  el.innerHTML = `<div class="file-head"><span class="file-name">${name}</span><span class="file-meta">${(size/1024).toFixed(0)} KB</span></div>
+    <div class="pipeline">
+      <span class="step" data-s="leitura"><span class="ico"></span>Leitura</span>
+      <span class="step" data-s="extracao"><span class="ico"></span>Extração</span>
+      <span class="step" data-s="categoria"><span class="ico"></span>Categorização</span>
+    </div><div class="msg-slot"></div>`;
+  document.getElementById('fileList').prepend(el);
+  document.getElementById('filesSec').style.display='block';
+  return el;
+}
+function stepper(card){
+  return (step,cls,label)=>{
+    const el = card.querySelector(`[data-s="${step}"]`);
+    el.className = 'step '+cls;
+    if(label) el.lastChild.textContent = label;
+  };
+}
+function fileMessage(card, cls, html){
+  card.querySelector('.msg-slot').innerHTML = `<div class="file-msg ${cls}">${html}</div>`;
+}
+
+async function processFile(file){
+  const card = fileCard(file.name, file.size);
+  const setStep = stepper(card);
+  const ext = file.name.split('.').pop().toLowerCase();
+  let txs = [], via = '';
+  try{
+    setStep('leitura','run','Lendo…');
+    if(ext==='ofx' || ext==='txt'){
+      const text = await file.text();
+      if(!/<STMTTRN>/i.test(text)) throw new Error('Este arquivo não parece um OFX válido. Exporte novamente no app do banco escolhendo o formato OFX.');
+      setStep('leitura','ok','Leitura'); setStep('extracao','run','Extraindo…');
+      txs = parseOFX(text); via='OFX';
+    } else if(ext==='csv'){
+      const text = await file.text();
+      setStep('leitura','ok','Leitura'); setStep('extracao','run','Extraindo…');
+      txs = parseCSV(text); via='CSV';
+      if(!txs.length) throw new Error('Não reconheci as colunas deste CSV. Ele precisa ter data, descrição e valor.');
+    } else if(ext==='pdf'){
+      const lines = await extractPDFLines(file, setStep);
+      setStep('leitura','ok','Leitura');
+      if(!lines.length || lines.join('').length<80)
+        throw new Error('Este PDF parece digitalizado (imagem, sem texto). Baixe a versão original no app do banco em vez de foto/scan.');
+      setStep('extracao','run','Extraindo…');
+      const ym = lines.join(' ').match(/(20\d{2})/); const year = ym?+ym[1]:new Date().getFullYear();
+      txs = parseFaturaLines(lines, year); via='leitura estruturada';
+      if(txs.length<3){
+        setStep('extracao','warn','Layout desconhecido — acionando IA');
+        txs = await aiExtract(lines); via='IA (fallback)';
+        if(txs.length<1) throw new Error('Não consegui identificar transações neste PDF, nem com IA. Se possível, exporte o extrato em OFX/CSV — é o formato mais confiável.');
+      }
+    } else {
+      throw new Error('Formato não reconhecido. Envie OFX, CSV ou PDF.');
+    }
+    setStep('extracao','ok','Extração');
+
+    // dedupe + parcelas
+    const existing = new Set(state.txs.map(txKey));
+    let dups=0; const fresh=[];
+    for(const t of txs){
+      t.id = Math.random().toString(36).slice(2);
+      t.source = file.name;
+      t.installment = detectInstallment(t.desc);
+      if(existing.has(txKey(t))){ dups++; continue; }
+      existing.add(txKey(t)); fresh.push(t);
+    }
+    if(!fresh.length){ setStep('categoria','ok','Categorização');
+      fileMessage(card,'warn',`Todas as ${dups} transações deste arquivo já estavam importadas — nada foi duplicado.`);
+      return; }
+
+    setStep('categoria','run','Categorizando…');
+    await categorizeAll(fresh);
+    state.txs.push(...fresh);
+    await saveState();
+    setStep('categoria','ok','Categorização');
+    const pend = fresh.filter(t=>t.cat==='A confirmar').length;
+    fileMessage(card,'ok',`<b>${fresh.length} transações importadas</b> via ${via}${dups?` · ${dups} duplicadas ignoradas`:''}${pend?` · ${pend} para confirmar abaixo`:' · 100% categorizado'}`);
+    renderDashboard();
+  }catch(e){
+    if(e.message==='__SKIP__'){ setStep('leitura','warn','Pulado'); fileMessage(card,'warn','Arquivo pulado. Quando tiver a senha, é só enviar de novo.'); return; }
+    const failed = card.querySelector('.step.run') || card.querySelector('[data-s="leitura"]');
+    failed.className='step fail';
+    fileMessage(card,'err',`<b>Não foi possível processar:</b> ${e.message}`);
+  }
+}
+
+/* ============ Dashboard ============ */
+function renderDashboard(){
+  const has = state.txs.length>0;
+  document.getElementById('dashSec').style.display = has?'block':'none';
+  document.getElementById('emptyState').style.display = has?'none':'block';
+  if(!has) return;
+
+  const saidas = state.txs.filter(t=>t.kind==='saida');
+  const entradas = state.txs.filter(t=>t.kind==='entrada');
+  const totS = saidas.reduce((a,t)=>a+t.amount,0);
+  const totE = entradas.reduce((a,t)=>a+t.amount,0);
+  const assin = saidas.filter(t=>t.cat==='Assinaturas').reduce((a,t)=>a+t.amount,0);
+  const futuro = saidas.filter(t=>t.installment && t.installment.cur<t.installment.total)
+                       .reduce((a,t)=>a+t.amount*(t.installment.total-t.installment.cur),0);
+  const dates = state.txs.map(t=>t.date).sort();
+  document.getElementById('periodHint').textContent = `${dates[0]?.split('-').reverse().join('/')} a ${dates.at(-1)?.split('-').reverse().join('/')} · ${state.txs.length} transações`;
+
+  document.getElementById('cards').innerHTML = `
+    <div class="card"><div class="label">Entradas</div><div class="value in">${fmtBRL(totE)}</div><div class="sub">${entradas.length} lançamentos</div></div>
+    <div class="card"><div class="label">Saídas</div><div class="value">${fmtBRL(totS)}</div><div class="sub">${saidas.length} lançamentos</div></div>
+    <div class="card"><div class="label">Assinaturas</div><div class="value grad">${fmtBRL(assin)}</div><div class="sub">${saidas.filter(t=>t.cat==='Assinaturas').length} serviços no período</div></div>
+    <div class="card"><div class="label">Comprometido em parcelas futuras</div><div class="value">${fmtBRL(futuro)}</div><div class="sub">soma das parcelas restantes</div></div>`;
+
+  // A confirmar
+  const pend = saidas.filter(t=>t.cat==='A confirmar');
+  document.getElementById('confirmWrap').innerHTML = pend.length? `
+    <div class="confirm-box"><h3>⚠ ${pend.length} transação(ões) para confirmar</h3>
+    <p>Não tive certeza suficiente nessas — sua escolha vira regra e eu nunca mais pergunto sobre esse estabelecimento.</p>
+    ${pend.map(t=>`<div class="confirm-row"><span class="d">${t.desc}</span><span class="v">${fmtBRL(t.amount)}</span>
+      <select onchange="recat('${t.id}',this.value)"><option value="">Escolher categoria…</option>
+      ${CATS.filter(c=>c!=='A confirmar').map(c=>`<option>${c}</option>`).join('')}</select></div>`).join('')}
+    </div>` : '';
+
+  // Chart
+  const byCat = {};
+  for(const t of saidas){ byCat[t.cat]=(byCat[t.cat]||0)+t.amount; }
+  const sorted = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  if(chart) chart.destroy();
+  chart = new Chart(document.getElementById('catChart'),{
+    type:'bar',
+    data:{labels:sorted.map(e=>e[0]),datasets:[{data:sorted.map(e=>e[1]),
+      backgroundColor:sorted.map(e=>e[0]==='A confirmar'?'rgba(242,185,75,.7)':'rgba(79,140,255,.75)'),
+      borderRadius:6}]},
+    options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtBRL(c.raw)}}},
+      scales:{x:{ticks:{color:'#8B949E',font:{size:11}},grid:{display:false}},
+              y:{ticks:{color:'#8B949E',callback:v=>'R$ '+(v/1000).toFixed(1)+'k'},grid:{color:'#1c232e'}}}}
+  });
+
+  // filtro
+  const sel = document.getElementById('txFilter');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Todas as categorias</option>'+[...new Set(state.txs.map(t=>t.cat))].sort().map(c=>`<option ${c===cur?'selected':''}>${c}</option>`).join('');
+  renderTable();
+}
+function renderTable(){
+  const q = norm(document.getElementById('txSearch').value||'');
+  const f = document.getElementById('txFilter').value;
+  const rows = state.txs
+    .filter(t=>(!q||norm(t.desc).includes(q)) && (!f||t.cat===f))
+    .sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('txCount').textContent = `Transações (${rows.length})`;
+  document.querySelector('#txTable tbody').innerHTML = rows.map(t=>`
+    <tr><td style="white-space:nowrap;color:var(--muted)">${t.date.split('-').reverse().slice(0,2).join('/')}</td>
+    <td>${t.desc}${t.installment?`<span class="parc">${t.installment.cur}/${t.installment.total}</span>`:''}</td>
+    <td><select onchange="recat('${t.id}',this.value)">
+      ${CATS.filter(c=>c!=='A confirmar'||t.cat==='A confirmar').map(c=>`<option ${c===t.cat?'selected':''}>${c}</option>`).join('')}
+    </select>${t.learned?'<span class="learned">✓ aprendido</span>':''}</td>
+    <td class="amt ${t.kind==='entrada'?'in':''}">${t.kind==='entrada'?'+':''}${fmtBRL(t.amount)}</td></tr>`).join('')
+    || '<tr><td colspan="4" class="empty">Nenhuma transação com esse filtro.</td></tr>';
+}
+window.recat = async function(id,cat){
+  if(!cat) return;
+  const t = state.txs.find(x=>x.id===id); if(!t) return;
+  t.cat=cat; t.conf=1;
+  const key = norm(t.desc).replace(/parcela\s*\d+\s*\/\s*\d+/i,'').replace(/[\d*#-]+/g,' ').replace(/\s+/g,' ').trim().slice(0,28);
+  if(key.length>=4){ state.rules[key]=cat;
+    state.txs.forEach(x=>{ if(x.cat==='A confirmar' && norm(x.desc).includes(key)){ x.cat=cat; x.conf=1; x.learned=true; } });
+    t.learned=true;
+  }
+  await saveState(); renderDashboard();
+};
+
+/* ============ Eventos ============ */
+const drop = document.getElementById('drop'), input = document.getElementById('fileInput');
+drop.onclick = ()=>input.click();
+drop.onkeydown = e=>{ if(e.key==='Enter'||e.key===' ') input.click(); };
+input.onchange = async e=>{ for(const f of e.target.files) await processFile(f); input.value=''; };
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop', async e=>{ for(const f of e.dataTransfer.files) await processFile(f); });
+document.getElementById('txSearch').oninput = renderTable;
+document.getElementById('txFilter').onchange = renderTable;
+document.getElementById('btnReset').onclick = async ()=>{
+  if(!confirm('Apagar todas as transações e regras aprendidas?')) return;
+  state = {txs:[],rules:{}};
+  try{ await window.storage.delete('cm-state'); }catch(e){}
+  document.getElementById('fileList').innerHTML=''; document.getElementById('filesSec').style.display='none';
+  renderDashboard();
+};
+
+/* ============ Boot ============ */
+(async()=>{ await loadState(); renderDashboard(); })();
+</script>
+</body>
+</html>
